@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <!-- 網頁基本資訊：使用 UTF-8 編碼，並支援手機響應式顯示 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Longan AI 智慧龍眼乾燥辨識系統</title>
+
+    <!-- =====================================================
+         第一組 CSS：網站基礎版面、元件與響應式設計
+         ===================================================== -->
+    <style>
+        /* 所有元素的寬高計算包含 padding 與 border */
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        /* 整個網頁的基礎背景、文字顏色與字型 */
+        body {
+            margin: 0;
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            background: #f3f6f4;
+            color: #1f2923;
+        }
+
+        /* 網站最上方標題區域 */
+        header {
+            background: linear-gradient(135deg, #1f5637, #2e7a4d);
+            color: white;
+            padding: 25px 16px;
+            text-align: center;
+        }
+
+        header h1 { margin: 0 0 8px; }
+        header p { margin: 0; opacity: 0.9; }
+
+        /* 網站主要內容區，限制最大寬度並置中 */
+        main {
+            width: min(1080px, 93%);
+            margin: 28px auto 50px;
+        }
+
+        /* 每個主要功能區塊共用的卡片樣式 */
+        .panel {
+            margin-top: 22px;
+            background: white;
+            padding: 22px;
+            border-radius: 16px;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.07);
+        }
+
+        /* 會員登入卡片 */
+        .auth-card {
+            max-width: 500px;
+            margin: 50px auto;
+        }
+
+        .auth-card h2 {
+            margin-top: 0;
+            text-align: center;
+        }
+
+        .input-group { margin-bottom: 14px; }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid #cad4cd;
+            border-radius: 9px;
+            font-size: 16px;
+        }
+
+        .button-group {
+            text-align: center;
+            margin-top: 14px;
+        }
+
+        button {
+            margin: 7px 5px;
+            padding: 12px 18px;
+            font-size: 16px;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        #registerButton { background: #587266; color: white; }
+        #loginButton, #startButton { background: #2d7b4d; color: white; }
+
+        #googleLoginButton {
+            width: calc(100% - 10px);
+            max-width: 380px;
+            background: white;
+            color: #333;
+            border: 1px solid #cfd5d1;
+            box-shadow: 0 2px 7px rgba(0, 0, 0, 0.08);
+            font-weight: bold;
+        }
+
+        #googleLoginButton:hover {
+            background: #f7f8f7;
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0 10px;
+            color: #7a847d;
+            font-size: 14px;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #dce2de;
+        }
+        #logoutButton, #stopButton { background: #be4337; color: white; }
+        #saveButton { background: #d98c10; color: white; }
+
+        .message {
+            min-height: 24px;
+            margin-top: 13px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .success-message { color: #207443; }
+        .error-message { color: #b5342d; }
+
+        .user-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-bar p { margin: 0; }
+
+        /* 攝影機畫面容器；Canvas 疊在 Video 上方畫辨識框 */
+        .camera-box {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin: auto;
+            background: #111;
+            border-radius: 14px;
+            overflow: hidden;
+            min-height: 260px;
+        }
+
+        video, canvas {
+            width: 100%;
+            display: block;
+        }
+
+        canvas {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        /* AI 辨識結果四欄資訊排列 */
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .result-card {
+            background: #f6faf7;
+            border-radius: 11px;
+            padding: 18px 12px;
+            text-align: center;
+        }
+
+        .result-card span {
+            display: block;
+            color: #657068;
+            margin-bottom: 8px;
+        }
+
+        .stage-summary { margin-top: 18px; }
+        .stage-summary h3 { margin-bottom: 10px; }
+
+        .summary-item {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+            gap: 10px;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f3f8f4;
+            border-radius: 9px;
+        }
+
+        .muted-text { color: #737d76; }
+
+        /* 歷史資料分析統計卡片排列 */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .analysis-card {
+            background: #f6faf7;
+            border: 1px solid #e1ebe4;
+            border-radius: 12px;
+            padding: 17px 14px;
+        }
+
+        .analysis-card span {
+            display: block;
+            color: #6d776f;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .analysis-card strong {
+            display: block;
+            font-size: 22px;
+            color: #245c3a;
+            overflow-wrap: anywhere;
+        }
+
+        /* Stage 長條圖與圓環圖的雙欄排列 */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .chart-card {
+            min-width: 0;
+            border: 1px solid #e1e7e2;
+            border-radius: 13px;
+            padding: 16px;
+            background: #fbfdfb;
+        }
+
+        .chart-card h3 {
+            margin: 0 0 13px;
+            text-align: center;
+        }
+
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 310px;
+        }
+
+        /* 歷史紀錄篩選工具列 */
+        .history-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 15px;
+        }
+
+        .history-toolbar .filter-group {
+            min-width: 165px;
+            flex: 1;
+        }
+
+        .history-toolbar label {
+            font-size: 14px;
+            color: #5f6a62;
+        }
+
+        .history-toolbar select,
+        .history-toolbar input {
+            width: 100%;
+            padding: 10px 11px;
+            border: 1px solid #cad4cd;
+            border-radius: 8px;
+            background: white;
+            font-size: 15px;
+        }
+
+        #clearFilterButton {
+            background: #66756c;
+            color: white;
+            margin: 0;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .history-header h2 { margin: 0; }
+
+        .record-count {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .history-table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 13px 10px;
+            border-bottom: 1px solid #e4e4e4;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f1f6f2;
+            color: #245c3a;
+        }
+
+        .stage-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #e6f2e9;
+            color: #245c3a;
+            font-weight: bold;
+        }
+
+        .empty-row {
+            text-align: center;
+            color: #777;
+            padding: 24px;
+        }
+
+        /* 平板尺寸：分析與圖表改成較少欄位 */
+        @media (max-width: 900px) {
+            .analysis-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 手機尺寸：重新排列卡片與按鈕 */
+        @media (max-width: 760px) {
+            .result-grid { grid-template-columns: 1fr 1fr; }
+            .summary-item { grid-template-columns: 1fr 1fr; }
+
+            .user-bar,
+            .history-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            button {
+                width: min(100%, 330px);
+                margin: 7px auto;
+                display: block;
+            }
+        }
+
+        /* 小尺寸手機：統計卡片改為單欄 */
+        @media (max-width: 470px) {
+            .result-grid,
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+<!-- =====================================================
+     第二組 CSS：網站視覺風格調整
+     主要將介面改成紙張／自然色系，不改變攝影機相關 CSS。
+     ===================================================== -->
+<style>
+/* ===== Visual refresh only — camera-related CSS intentionally untouched ===== */
+
+/* 定義網站共用色彩變數，方便統一管理整體配色 */
+:root{
+  --paper:#f5efe4;
+  --ink:#27231d;
+  --muted:#7b7367;
+  --line:#d6c9b7;
+  --moss:#4f5d49;
+  --clay:#a96f52;
+  --cream:#fffaf1;
+}
+
+body{
+  background:
+    radial-gradient(circle at 10% 0%, rgba(255,255,255,.55), transparent 24%),
+    var(--paper);
+  color:var(--ink);
+  font-family:"Microsoft JhengHei","PingFang TC",Arial,sans-serif;
+}
+
+header{
+  width:min(1080px,93%);
+  margin:34px auto 0;
+  padding:0 0 24px;
+  background:transparent;
+  color:var(--ink);
+  text-align:left;
+  border-bottom:1px solid var(--line);
+}
+
+header::before{
+  content:"LONGAN / 乾燥監測";
+  display:block;
+  margin-bottom:14px;
+  color:var(--moss);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.18em;
+}
+
+header h1{
+  margin:0 0 10px;
+  font-family:"PMingLiU","Noto Serif TC",Georgia,serif;
+  font-size:clamp(36px,5vw,58px);
+  line-height:1.15;
+  font-weight:600;
+}
+
+header p{
+  margin:0;
+  color:var(--muted);
+  opacity:1;
+  font-size:14px;
+}
+
+main{
+  width:min(1080px,93%);
+  margin:28px auto 60px;
+}
+
+.panel{
+  background:rgba(255,253,248,.82);
+  border:1px solid var(--line);
+  border-radius:3px;
+  box-shadow:none;
+}
+
+.auth-card{
+  max-width:520px;
+  padding:30px;
+}
+
+.auth-card h2,
+.panel h2,
+.panel h3{
+  font-family:"PMingLiU","Noto Serif TC",Georgia,serif;
+  font-weight:600;
+}
+
+.auth-card h2{
+  text-align:left;
+  font-size:28px;
+}
+
+label,
+.result-card span,
+.analysis-card span,
+.record-count{
+  color:var(--muted);
+}
+
+input,
+.history-toolbar select,
+.history-toolbar input{
+  border-radius:0;
+  border:0;
+  border-bottom:1px solid #bcaf9c;
+  background:transparent;
+}
+
+button{
+  border-radius:999px;
+  font-weight:700;
+}
+
+#loginButton,
+#startButton{
+  background:var(--moss);
+}
+
+#registerButton{
+  background:transparent;
+  color:var(--moss);
+  border:1px solid #9ca990;
+}
+
+#googleLoginButton{
+  box-shadow:none;
+  border:1px solid #b7ab9a;
+  background:transparent;
+}
+
+#logoutButton,
+#stopButton{
+  background:transparent;
+  color:#94523e;
+  border:1px solid #be8f80;
+}
+
+#saveButton{
+  background:var(--clay);
+}
+
+.user-bar{
+  box-shadow:none;
+  border-left:0;
+  border-right:0;
+  border-radius:0;
+}
+
+.result-grid,
+.analysis-grid{
+  gap:0;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+
+.result-card,
+.analysis-card{
+  background:transparent;
+  border-radius:0;
+  border-right:1px solid var(--line);
+  text-align:left;
+}
+
+.result-card:last-child,
+.analysis-card:last-child{
+  border-right:0;
+}
+
+.result-card strong,
+.analysis-card strong{
+  font-family:"PMingLiU","Noto Serif TC",Georgia,serif;
+  color:var(--ink);
+}
+
+.summary-item{
+  background:transparent;
+  border-radius:0;
+  border-bottom:1px dashed var(--line);
+}
+
+.chart-card{
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+}
+
+.chart-card h3{
+  text-align:left;
+  color:var(--muted);
+  font-family:inherit;
+  font-size:13px;
+}
+
+.history-toolbar{
+  background:transparent;
+  padding:0;
+}
+
+#clearFilterButton{
+  background:transparent;
+  color:var(--moss);
+  border:1px solid #9ca990;
+}
+
+.history-table-wrap{
+  border-top:1px solid var(--line);
+}
+
+th{
+  background:transparent;
+  color:var(--muted);
+}
+
+.stage-badge{
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--moss);
+  border-radius:0;
+  color:var(--moss);
+}
+
+@media(max-width:760px){
+  header{
+    margin-top:20px;
+  }
+
+  .result-card,
+  .analysis-card{
+    border-right:0;
+  }
+}
+</style>
+
+
+<!-- =====================================================
+     第三組 CSS：風扇遠端控制區塊樣式
+     ===================================================== -->
+<style>
+/* 風扇狀態與控制按鈕的版面排列 */
+.fan-control-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    align-items: center;
+}
+.fan-state {
+    font-size: 24px;
+    margin: 8px 0;
+}
+#fanOnButton {
+    background: #2d7b4d;
+    color: white;
+}
+#fanOffButton {
+    background: #be4337;
+    color: white;
+}
+@media (max-width: 760px) {
+    .fan-control-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+    <!-- =====================================================
+         網站頁首：顯示系統名稱與主要用途
+         ===================================================== -->
+
+    <header>
+        <h1>龍眼乾燥監測系統</h1>
+        <p>影像辨識、乾燥階段紀錄與遠端監測</p>
+    </header>
+
+    <!-- =====================================================
+         網站主要內容
+         ===================================================== -->
+    <main>
+
+        <!-- =================================================
+             會員登入區
+             提供 Email/密碼登入、建立會員與 Google 帳戶登入。
+             登入成功後 app.js 會隱藏此區並顯示 systemPanel。
+             ================================================= -->
+        <section id="authPanel" class="panel auth-card">
+            <h2>會員登入</h2>
+
+            <div class="input-group">
+                <label for="emailInput">Email</label>
+                <input
+                    id="emailInput"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="example@email.com"
+                >
+            </div>
+
+            <div class="input-group">
+                <label for="passwordInput">密碼</label>
+                <input
+                    id="passwordInput"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="至少 6 個字元"
+                >
+            </div>
+
+            <div class="button-group">
+                <button id="loginButton">登入</button>
+                <button id="registerButton">建立會員</button>
+            </div>
+
+            <div class="auth-divider">或</div>
+
+            <div class="button-group">
+                <button id="googleLoginButton">
+                    使用 Google 帳戶登入
+                </button>
+            </div>
+
+            <p id="authMessage" class="message"></p>
+        </section>
+
+        <!-- =================================================
+             系統功能區
+             預設 hidden，會員登入成功後由 app.js 顯示。
+             ================================================= -->
+        <div id="systemPanel" hidden>
+
+            <!-- 目前登入會員資訊與登出按鈕 -->
+            <section class="panel user-bar">
+                <p>
+                    目前會員：
+                    <strong id="currentUserEmail"></strong>
+                </p>
+
+                <button id="logoutButton">登出</button>
+            </section>
+
+            <!-- =================================================
+                 風扇遠端控制
+                 app.js 會透過 Flask 的 /fan-status 讀取狀態，
+                 並透過 /fan-control 傳送 ON / OFF 指令。
+                 ================================================= -->
+            <section class="panel">
+    <h2>TEST123456 風扇遠端控制</h2>
+
+    <p>
+        目前狀態：
+        <strong id="fanStateText">讀取中...</strong>
+    </p>
+
+    <div class="button-group">
+        <button id="fanOnButton">開啟風扇</button>
+        <button id="fanOffButton">關閉風扇</button>
+    </div>
+
+    <p id="fanControlMessage" class="message"></p>
+</section>
+            <!-- =================================================
+                 攝影機與 AI 辨識操作區
+                 video 顯示即時攝影機影像；
+                 overlay Canvas 用來繪製 YOLO 辨識框與標籤。
+                 ================================================= -->
+            <section class="panel">
+                <div class="camera-box">
+                    <video id="camera" autoplay playsinline muted></video>
+                    <canvas id="overlay"></canvas>
+                </div>
+
+                <div class="button-group">
+                    <button id="startButton">開啟攝影機</button>
+                    <button id="stopButton">關閉攝影機</button>
+                    <button id="saveButton" disabled>儲存本次紀錄</button>
+                </div>
+            </section>
+
+            <!-- =================================================
+                 AI 即時辨識結果
+                 顯示主要 Stage、信心值、偵測總數與系統狀態。
+                 ================================================= -->
+            <section class="panel">
+                <h2>辨識結果</h2>
+
+                <div class="result-grid">
+                    <div class="result-card">
+                        <span>主要階段</span>
+                        <strong id="stage">尚未辨識</strong>
+                    </div>
+
+                    <div class="result-card">
+                        <span>主要信心值</span>
+                        <strong id="confidence">0%</strong>
+                    </div>
+
+                    <div class="result-card">
+                        <span>偵測總數</span>
+                        <strong id="detectionCount">0</strong>
+                    </div>
+
+                    <div class="result-card">
+                        <span>系統狀態</span>
+                        <strong id="status">等待啟動</strong>
+                    </div>
+                </div>
+
+                <!-- 顯示同一張影像中 Stage1～Stage4 的數量與信心度統計 -->
+                <div class="stage-summary">
+                    <h3>各階段統計</h3>
+
+                    <div id="stageSummaryBody">
+                        <p class="muted-text">尚未偵測到龍眼</p>
+                    </div>
+                </div>
+
+                <p id="saveMessage" class="message"></p>
+            </section>
+
+            <!-- =================================================
+                 辨識歷史資料分析
+                 由 app.js 統計 Firestore 中目前會員的辨識紀錄，
+                 並使用 Chart.js 繪製長條圖與圓環圖。
+                 ================================================= -->
+            <section class="panel">
+                <div class="history-header">
+                    <h2>辨識分析</h2>
+                    <span class="record-count">依目前會員紀錄統計</span>
+                </div>
+
+                <div class="analysis-grid">
+                    <div class="analysis-card">
+                        <span>歷史紀錄數</span>
+                        <strong id="analysisRecordTotal">0</strong>
+                    </div>
+
+                    <div class="analysis-card">
+                        <span>累計辨識總數</span>
+                        <strong id="analysisFruitTotal">0</strong>
+                    </div>
+
+                    <div class="analysis-card">
+                        <span>最多的階段</span>
+                        <strong id="analysisTopStage">-</strong>
+                    </div>
+
+                    <div class="analysis-card">
+                        <span>最近紀錄時間</span>
+                        <strong id="analysisLatestTime">-</strong>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h3>各 Stage 累計數量</h3>
+                        <div class="chart-wrap">
+                            <canvas id="stageBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3>各 Stage 數量比例</h3>
+                        <div class="chart-wrap">
+                            <canvas id="stagePieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================================================
+                 歷史辨識紀錄
+                 可依主要 Stage 或日期篩選，並顯示辨識時間、
+                 信心值、總數、各階段分布及模型版本。
+                 ================================================= -->
+            <section class="panel">
+                <div class="history-header">
+                    <h2>歷史紀錄</h2>
+
+                    <span id="recordCount" class="record-count">
+                        載入中...
+                    </span>
+                </div>
+
+                <div class="history-toolbar">
+                    <div class="filter-group">
+                        <label for="historyStageFilter">依主要階段篩選</label>
+                        <select id="historyStageFilter">
+                            <option value="all">全部 Stage</option>
+                            <option value="stage1">Stage1</option>
+                            <option value="stage2">Stage2</option>
+                            <option value="stage3">Stage3</option>
+                            <option value="stage4">Stage4</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="historyDateFilter">依日期篩選</label>
+                        <input id="historyDateFilter" type="date">
+                    </div>
+
+                    <button id="clearFilterButton">清除篩選</button>
+                </div>
+
+                <div class="history-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>時間</th>
+                                <th>主要階段</th>
+                                <th>主要信心值</th>
+                                <th>總數</th>
+                                <th>各階段分布</th>
+                                <th>模型版本</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="historyBody">
+                            <tr>
+                                <td colspan="6" class="empty-row">
+                                    請先登入會員
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- 載入 Chart.js，用於繪製 Stage 統計圖表 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <!-- 載入網站主要 JavaScript：Firebase、YOLO 辨識、歷史紀錄與風扇控制 -->
+    <script type="module" src="/static/app.js?v=fan-safe-1"></script>
+
+</body>
+
+</html>
